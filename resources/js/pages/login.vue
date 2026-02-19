@@ -30,9 +30,18 @@ const form = ref({
 const isPasswordVisible = ref(false)
 const loading = ref(false)
 const errorMessage = ref('')
+const sessionExpiredAlert = ref(false)
 
 const authV2LoginMask = useGenerateImageVariant(authV2LoginMaskLight, authV2LoginMaskDark)
 const authV2LoginIllustration = useGenerateImageVariant(authV2LoginIllustrationLight, authV2LoginIllustrationDark, authV2LoginIllustrationBorderedLight, authV2LoginIllustrationBorderedDark, true)
+
+// Verificar si la sesión expiró por inactividad
+onMounted(() => {
+  if (localStorage.getItem('session_expired') === 'true') {
+    sessionExpiredAlert.value = true
+    localStorage.removeItem('session_expired')
+  }
+})
 
 const handleLogin = async () => {
   loading.value = true
@@ -102,6 +111,24 @@ const handleLogin = async () => {
         </VCardText>
 
         <VCardText>
+          <VAlert
+            v-if="sessionExpiredAlert"
+            type="warning"
+            variant="tonal"
+            class="mb-4"
+            closable
+            @click:close="sessionExpiredAlert = false"
+          >
+            <VAlertTitle class="mb-1">
+              <VIcon
+                icon="ri-time-line"
+                class="me-2"
+              />
+              Tiempo agotado
+            </VAlertTitle>
+            La sesión fue cerrada por inactividad en el servidor, usted debe realizar el proceso de Login nuevamente para poder seguir disfrutando del servicio que le ofrecemos.
+          </VAlert>
+
           <VAlert
             v-if="errorMessage"
             type="error"

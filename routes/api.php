@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Admin\PaisController;
 use App\Http\Controllers\Admin\EmpresaController;
+use App\Http\Controllers\Admin\SucursalController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('auth')->group(function () {
@@ -36,9 +37,21 @@ Route::prefix('paises')->middleware('auth:api')->group(function () {
 Route::prefix('empresas')->middleware('auth:api')->group(function () {
     Route::get('/', [EmpresaController::class, 'index']);
     Route::get('/stats', [EmpresaController::class, 'stats']);
+    Route::get('/activas', [EmpresaController::class, 'activas']);
     Route::get('/{empresa}', [EmpresaController::class, 'show']);
     Route::post('/', [EmpresaController::class, 'store']);
     Route::put('/{empresa}', [EmpresaController::class, 'update']);
     Route::delete('/{empresa}', [EmpresaController::class, 'destroy']);
     Route::patch('/{empresa}/toggle-status', [EmpresaController::class, 'toggleStatus']);
+});
+
+// Rutas de Sucursales
+Route::prefix('sucursales')->middleware('auth:api')->group(function () {
+    Route::get('/', [SucursalController::class, 'index']);
+    Route::get('/stats', [SucursalController::class, 'stats']);
+    Route::get('/{sucursal}', [SucursalController::class, 'show']);
+    Route::post('/', [SucursalController::class, 'store']);
+    Route::put('/{sucursal}', [SucursalController::class, 'update']);
+    Route::delete('/{sucursal}', [SucursalController::class, 'destroy']);
+    Route::patch('/{sucursal}/toggle-status', [SucursalController::class, 'toggleStatus']);
 });

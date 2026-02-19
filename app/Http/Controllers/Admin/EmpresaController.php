@@ -100,6 +100,14 @@ class EmpresaController extends Controller
         ]);
     }
 
+    public function activas()
+    {
+        return Empresa::where('status', true)
+            ->select('id', 'razon_social')
+            ->orderBy('razon_social')
+            ->get();
+    }
+
     public function toggleStatus(Empresa $empresa)
     {
         $empresa->update(['status' => !$empresa->status]);

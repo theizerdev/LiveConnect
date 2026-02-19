@@ -18,6 +18,8 @@ class DatabaseSeeder extends Seeder
         
       $this->call([
         PaisSeeder::class,
+        EmpresaSeeder::class,
+        SucursalSeeder::class,
       ]);
 
         User::factory()->create([

@@ -64,8 +64,16 @@ export function useSessionTimeout() {
     clearTimeout(inactivityTimer)
     clearInterval(countdownInterval)
     showWarning.value = false
+    
+    // Marcar que la sesión expiró por inactividad
+    localStorage.setItem('session_expired', 'true')
+    
     await authStore.logout()
-    router.push('/login')
+    
+    // Solo redirigir si no estamos ya en login
+    if (router.currentRoute.value.path !== '/login') {
+      router.push('/login')
+    }
   }
 
   const setupListeners = () => {

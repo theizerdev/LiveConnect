@@ -31,4 +31,9 @@ class Empresa extends Model
     {
         return $this->belongsTo(Pais::class, 'pais_id');
     }
+
+    public function sucursales()
+    {
+        return $this->hasMany(Sucursal::class, 'empresa_id');
+    }
 }

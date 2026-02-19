@@ -45,7 +45,9 @@ watch([
         @fallback="isFallbackStateActive = true"
         @resolve="isFallbackStateActive = false"
       >
-        <Component :is="Component" />
+        <Transition name="fade" mode="out-in">
+          <Component :is="Component" />
+        </Transition>
       </Suspense>
     </RouterView>
   </Component>
@@ -54,4 +56,14 @@ watch([
 <style lang="scss">
 // As we are using `layouts` plugin we need its styles to be imported
 @use "@layouts/styles/default-layout";
+
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.3s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
 </style>
