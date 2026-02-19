@@ -274,7 +274,7 @@ onMounted(() => {
     </template>
 
     <template #item.codigo_telefonico="{ item }">
-      <span v-if="item.codigo_telefonico">+{{ item.codigo_telefonico }}</span>
+      <span v-if="item.codigo_telefonico">{{ item.codigo_telefonico }}</span>
     </template>
 
     <template #item.continente="{ item }">

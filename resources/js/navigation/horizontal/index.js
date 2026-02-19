@@ -6,7 +6,7 @@ export default [
   },
   {
     title: 'Countries',
-    to: { name: 'paises' },
+    to: { name: 'admin-paises-index' },
     icon: { icon: 'ri-earth-line' },
   },
   {

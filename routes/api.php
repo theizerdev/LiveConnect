@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Admin\PaisController;
 use App\Http\Controllers\Admin\EmpresaController;
 use App\Http\Controllers\Admin\SucursalController;
+use App\Http\Controllers\Admin\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('auth')->group(function () {
@@ -54,4 +55,17 @@ Route::prefix('sucursales')->middleware('auth:api')->group(function () {
     Route::put('/{sucursal}', [SucursalController::class, 'update']);
     Route::delete('/{sucursal}', [SucursalController::class, 'destroy']);
     Route::patch('/{sucursal}/toggle-status', [SucursalController::class, 'toggleStatus']);
+});
+
+// Rutas de Usuarios
+Route::prefix('users')->middleware('auth:api')->group(function () {
+    Route::get('/', [UserController::class, 'index']);
+    Route::get('/stats', [UserController::class, 'stats']);
+    Route::post('/check-username', [UserController::class, 'checkUsername']);
+    Route::post('/generate-username', [UserController::class, 'generateUsername']);
+    Route::get('/{user}', [UserController::class, 'show']);
+    Route::post('/', [UserController::class, 'store']);
+    Route::put('/{user}', [UserController::class, 'update']);
+    Route::delete('/{user}', [UserController::class, 'destroy']);
+    Route::patch('/{user}/toggle-status', [UserController::class, 'toggleStatus']);
 });

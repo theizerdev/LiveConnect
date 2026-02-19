@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
         PaisSeeder::class,
         EmpresaSeeder::class,
         SucursalSeeder::class,
+        SectorRolesAndPermissionsSeeder::class,
       ]);
 
         User::factory()->create([

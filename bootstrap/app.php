@@ -12,8 +12,18 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        $middleware->api(append: [
+            \App\Http\Middleware\SetLocale::class,
+            \App\Http\Middleware\RegionalConfiguration::class,
+            
+        ]);
+        $middleware->alias([
+            'superadmin' => App\Http\Middleware\RedirectIfSuperAdmin::class,
+            'permission' => \App\Http\Middleware\CheckPermission::class,
+            'checkAdminPermission' => \App\Http\Middleware\CheckAdminPermission::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
     })->create();
+    

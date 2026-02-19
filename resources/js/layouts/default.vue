@@ -45,9 +45,9 @@ watch([
         @fallback="isFallbackStateActive = true"
         @resolve="isFallbackStateActive = false"
       >
-        <Transition name="fade" mode="out-in">
+        
           <Component :is="Component" />
-        </Transition>
+      
       </Suspense>
     </RouterView>
   </Component>

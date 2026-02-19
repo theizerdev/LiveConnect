@@ -120,6 +120,11 @@ return [
     |
     */
 
+     App\Providers\AppServiceProvider::class,
+     App\Providers\EventServiceProvider::class,
+     App\Providers\RegionalConfigurationServiceProvider::class,
+     App\Providers\RegionalFormattingServiceProvider::class,
+
     'maintenance' => [
         'driver' => env('APP_MAINTENANCE_DRIVER', 'file'),
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
