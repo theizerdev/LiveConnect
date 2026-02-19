@@ -20,6 +20,7 @@ declare module 'vue-router/auto-routes' {
   export interface RouteNamedMap {
     'root': RouteRecordInfo<'root', '/', Record<never, never>, Record<never, never>>,
     '$error': RouteRecordInfo<'$error', '/:error(.*)', { error: ParamValue<true> }, { error: ParamValue<false> }>,
+    'admin-template-index': RouteRecordInfo<'admin-template-index', '/admin/_template-index', Record<never, never>, Record<never, never>>,
     'admin-empresas': RouteRecordInfo<'admin-empresas', '/admin/empresas', Record<never, never>, Record<never, never>>,
     'admin-empresas-id': RouteRecordInfo<'admin-empresas-id', '/admin/empresas/:id', { id: ParamValue<true> }, { id: ParamValue<false> }>,
     'admin-empresas-id-edit': RouteRecordInfo<'admin-empresas-id-edit', '/admin/empresas/:id/edit', { id: ParamValue<true> }, { id: ParamValue<false> }>,
@@ -28,6 +29,9 @@ declare module 'vue-router/auto-routes' {
     'admin-paises-id': RouteRecordInfo<'admin-paises-id', '/admin/paises/:id', { id: ParamValue<true> }, { id: ParamValue<false> }>,
     'admin-paises-id-edit': RouteRecordInfo<'admin-paises-id-edit', '/admin/paises/:id/edit', { id: ParamValue<true> }, { id: ParamValue<false> }>,
     'admin-paises-create': RouteRecordInfo<'admin-paises-create', '/admin/paises/create', Record<never, never>, Record<never, never>>,
+    'admin-roles': RouteRecordInfo<'admin-roles', '/admin/roles', Record<never, never>, Record<never, never>>,
+    'admin-roles-id-edit': RouteRecordInfo<'admin-roles-id-edit', '/admin/roles/:id/edit', { id: ParamValue<true> }, { id: ParamValue<false> }>,
+    'admin-roles-create': RouteRecordInfo<'admin-roles-create', '/admin/roles/create', Record<never, never>, Record<never, never>>,
     'admin-sucursales': RouteRecordInfo<'admin-sucursales', '/admin/sucursales', Record<never, never>, Record<never, never>>,
     'admin-sucursales-id': RouteRecordInfo<'admin-sucursales-id', '/admin/sucursales/:id', { id: ParamValue<true> }, { id: ParamValue<false> }>,
     'admin-sucursales-id-edit': RouteRecordInfo<'admin-sucursales-id-edit', '/admin/sucursales/:id/edit', { id: ParamValue<true> }, { id: ParamValue<false> }>,

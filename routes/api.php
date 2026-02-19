@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\PaisController;
 use App\Http\Controllers\Admin\EmpresaController;
 use App\Http\Controllers\Admin\SucursalController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\RoleController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('auth')->group(function () {
@@ -68,4 +69,15 @@ Route::prefix('users')->middleware('auth:api')->group(function () {
     Route::put('/{user}', [UserController::class, 'update']);
     Route::delete('/{user}', [UserController::class, 'destroy']);
     Route::patch('/{user}/toggle-status', [UserController::class, 'toggleStatus']);
+});
+
+// Rutas de Roles
+Route::prefix('roles')->middleware('auth:api')->group(function () {
+    Route::get('/', [RoleController::class, 'index']);
+    Route::get('/stats', [RoleController::class, 'stats']);
+    Route::get('/permissions-structure', [RoleController::class, 'getPermissionsStructure']);
+    Route::get('/{role}', [RoleController::class, 'show']);
+    Route::post('/', [RoleController::class, 'store']);
+    Route::put('/{role}', [RoleController::class, 'update']);
+    Route::delete('/{role}', [RoleController::class, 'destroy']);
 });

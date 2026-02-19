@@ -1,6 +1,6 @@
 <script setup>
-import AdminIndexLayout from '@/components/admin/AdminIndexLayout.vue'
-import AdminStatCard from '@/components/admin/AdminStatCard.vue'
+import DataTable from '@/components/DataTable.vue'
+import { useDataTable } from '@/composables/useDataTable'
 import { $api } from '@/utils/api'
 
 definePage({
@@ -9,39 +9,30 @@ definePage({
   },
 })
 
-const indexRef = ref(null)
-
-// Stats
 const stats = ref({ total: 0, activos: 0, inactivos: 0, por_empresa: {} })
-
 const empresasCount = computed(() => Object.keys(stats.value.por_empresa).length)
+const empresasOptions = ref([])
 
 const fetchStats = async () => {
   try {
     stats.value = await $api('/sucursales/stats')
-  }
-  catch (e) {
-    console.error('Error fetching stats:', e)
+  } catch (e) {
+    console.error(e)
   }
 }
-
-// Empresas options
-const empresasOptions = ref([])
 
 const fetchEmpresasActivas = async () => {
   try {
     const data = await $api('/empresas/activas')
-    empresasOptions.value = data.map(emp => ({ title: emp.razon_social, value: emp.id }))
-  }
-  catch (e) {
-    console.error('Error fetching empresas activas:', e)
+    empresasOptions.value = [{ title: 'Todas', value: null }, ...data.map(e => ({ title: e.razon_social, value: e.id }))]
+  } catch (e) {
+    console.error(e)
   }
 }
 
-// Filters
-const search = ref('')
-const filterEmpresa = ref(null)
-const filterStatus = ref(null)
+const { loading, items: sucursales, totalItems, selected, search, filters, fetchItems, deleteItem, bulkDelete, toggleStatus } = useDataTable('/sucursales', {
+  filters: { empresa_id: null, status: null }
+})
 
 const estadoOptions = [
   { title: 'Todos', value: null },
@@ -49,273 +40,232 @@ const estadoOptions = [
   { title: 'Inactivo', value: 0 },
 ]
 
-const clearFilters = () => {
-  search.value = ''
-  filterEmpresa.value = null
-  filterStatus.value = null
-}
-
-// Table
-const loading = ref(false)
-const sucursales = ref([])
-const totalItems = ref(0)
-const itemsPerPage = ref(10)
-const page = ref(1)
-
 const headers = [
-  { title: 'Nombre', key: 'nombre' },
-  { title: 'Empresa', key: 'empresa' },
-  { title: 'Encargado', key: 'encargado' },
-  { title: 'Teléfono', key: 'telefono' },
-  { title: 'Estado', key: 'status', align: 'center' },
+  { title: 'Nombre', key: 'nombre', sortable: true },
+  { title: 'Empresa', key: 'empresa.razon_social', sortable: true },
+  { title: 'Encargado', key: 'encargado', sortable: true },
+  { title: 'Teléfono', key: 'telefono', sortable: false },
+  { title: 'Estado', key: 'status', align: 'center', sortable: true },
   { title: 'Acciones', key: 'actions', sortable: false, align: 'center' },
 ]
 
-const fetchSucursales = async () => {
-  loading.value = true
-  try {
-    const params = {
-      page: page.value,
-      per_page: itemsPerPage.value,
-    }
-
-    if (search.value)
-      params.buscar = search.value
-    if (filterEmpresa.value)
-      params.empresa_id = filterEmpresa.value
-    if (filterStatus.value !== null && filterStatus.value !== undefined)
-      params.status = filterStatus.value
-
-    const data = await $api('/sucursales', { params })
-
-    sucursales.value = data.data
-    totalItems.value = data.total
-  }
-  catch (e) {
-    console.error('Error fetching sucursales:', e)
-  }
-  finally {
-    loading.value = false
-  }
+const handleToggle = async (item) => {
+  const updated = await toggleStatus(item, 'status')
+  if (updated) fetchStats()
 }
 
-const onUpdateOptions = options => {
-  page.value = options.page
-  itemsPerPage.value = options.itemsPerPage
-  fetchSucursales()
+const handleDelete = async (item) => {
+  const deleted = await deleteItem(item.id, item.nombre)
+  if (deleted) fetchStats()
 }
 
-// Debounced search
-let searchTimeout = null
-
-watch(search, () => {
-  clearTimeout(searchTimeout)
-  searchTimeout = setTimeout(() => {
-    page.value = 1
-    fetchSucursales()
-  }, 400)
-})
-
-watch([filterEmpresa, filterStatus], () => {
-  page.value = 1
-  fetchSucursales()
-})
-
-// Toggle status
-const toggleStatus = async sucursal => {
-  try {
-    const updated = await $api(`/sucursales/${sucursal.id}/toggle-status`, { method: 'PATCH' })
-    const idx = sucursales.value.findIndex(s => s.id === sucursal.id)
-    if (idx !== -1)
-      sucursales.value[idx] = updated
-
-    indexRef.value?.showSnackbar(`${sucursal.nombre} ${updated.status ? 'activada' : 'desactivada'} correctamente`)
-    fetchStats()
-  }
-  catch {
-    indexRef.value?.showSnackbar('Error al cambiar el estado', 'error')
-  }
-}
-
-// Delete
-const onDeleteConfirm = async ({ confirmed, item }) => {
-  if (!confirmed || !item)
-    return
-
-  try {
-    await $api(`/sucursales/${item.id}`, { method: 'DELETE' })
-    indexRef.value?.showSnackbar(`${item.nombre} eliminada correctamente`)
-    fetchSucursales()
-    fetchStats()
-  }
-  catch {
-    indexRef.value?.showSnackbar('Error al eliminar la sucursal', 'error')
-  }
+const handleBulkDelete = async () => {
+  await bulkDelete()
+  fetchStats()
 }
 
 onMounted(() => {
-  fetchSucursales()
+  fetchItems()
   fetchStats()
   fetchEmpresasActivas()
 })
 </script>
 
 <template>
-  <AdminIndexLayout
-    ref="indexRef"
-    v-model:search="search"
-    title="Gestión de Sucursales"
-    title-icon="ri-store-2-line"
-    create-route="/admin/sucursales/create"
-    create-label="Nueva Sucursal"
-    :headers="headers"
-    :items="sucursales"
-    :items-length="totalItems"
-    :items-per-page="itemsPerPage"
-    :page="page"
-    :loading="loading"
-    search-placeholder="Buscar por nombre, encargado..."
-    no-data-icon="ri-store-2-line"
-    no-data-text="No se encontraron sucursales"
-    delete-question="¿Está seguro de que desea eliminar esta sucursal?"
-    delete-confirm-title="Sucursal Eliminada"
-    delete-confirm-msg="La sucursal ha sido eliminada exitosamente."
-    @update:options="onUpdateOptions"
-    @clear-filters="clearFilters"
-    @delete-confirm="onDeleteConfirm"
-  >
-    <!-- Stats -->
-    <template #stats>
-      <VCol
-        cols="12"
-        sm="6"
-        md="3"
-      >
-        <AdminStatCard
-          title="Total Sucursales"
-          :value="stats.total"
-          icon="ri-store-2-line"
-          color="primary"
-        />
-      </VCol>
-      <VCol
-        cols="12"
-        sm="6"
-        md="3"
-      >
-        <AdminStatCard
-          title="Activas"
-          :value="stats.activos"
-          icon="ri-check-double-line"
-          color="success"
-        />
-      </VCol>
-      <VCol
-        cols="12"
-        sm="6"
-        md="3"
-      >
-        <AdminStatCard
-          title="Inactivas"
-          :value="stats.inactivos"
-          icon="ri-close-circle-line"
-          color="error"
-        />
-      </VCol>
-      <VCol
-        cols="12"
-        sm="6"
-        md="3"
-      >
-        <AdminStatCard
-          title="Empresas"
-          :value="empresasCount"
-          icon="ri-building-line"
-          color="info"
-        />
-      </VCol>
-    </template>
-
-    <!-- Custom Filters -->
-    <template #filters>
-      <VCol
-        cols="12"
-        sm="6"
-        md="3"
-      >
-        <VSelect
-          v-model="filterEmpresa"
-          :items="empresasOptions"
-          placeholder="Empresa"
-          density="compact"
-          clearable
-          hide-details
-        />
-      </VCol>
-      <VCol
-        cols="12"
-        sm="6"
-        md="3"
-      >
-        <VSelect
-          v-model="filterStatus"
-          :items="estadoOptions"
-          placeholder="Estado"
-          density="compact"
-          hide-details
-        />
-      </VCol>
-    </template>
-
-    <!-- Table Slots -->
-    <template #item.empresa="{ item }">
-      <VChip
-        v-if="item.empresa"
-        size="small"
-        variant="tonal"
-        color="info"
-      >
-        {{ item.empresa.razon_social }}
-      </VChip>
-      <span v-else>N/A</span>
-    </template>
-
-    <template #item.status="{ item }">
-      <VChip
-        :color="item.status ? 'success' : 'error'"
-        size="small"
-        variant="elevated"
-        class="cursor-pointer"
-        @click="toggleStatus(item)"
-      >
-        {{ item.status ? 'Activo' : 'Inactivo' }}
-      </VChip>
-    </template>
-
-    <template #item.actions="{ item }">
-      <div class="d-flex gap-1 justify-center">
-        <VBtn
-          icon="ri-eye-line"
-          size="small"
-          variant="text"
-          color="info"
-          :to="`/admin/sucursales/${item.id}`"
-        />
-        <VBtn
-          icon="ri-edit-line"
-          size="small"
-          variant="text"
-          color="primary"
-          :to="`/admin/sucursales/${item.id}/edit`"
-        />
-        <VBtn
-          icon="ri-delete-bin-line"
-          size="small"
-          variant="text"
-          color="error"
-          @click="indexRef?.showDeleteDialog(item)"
-        />
+  <div>
+    <div class="d-flex justify-space-between align-center mb-6">
+      <div>
+        <h4 class="text-h4 mb-1">
+          <VIcon icon="ri-store-2-line" class="me-2" />
+          Gestión de Sucursales
+        </h4>
+        <p class="text-body-2 text-disabled mb-0">
+          Administra las sucursales del sistema
+        </p>
       </div>
-    </template>
-  </AdminIndexLayout>
+      <div class="d-flex gap-2">
+        <VBtn
+          v-if="selected.length"
+          color="error"
+          variant="tonal"
+          prepend-icon="ri-delete-bin-line"
+          @click="handleBulkDelete"
+        >
+          Eliminar ({{ selected.length }})
+        </VBtn>
+        <VBtn
+          color="primary"
+          prepend-icon="ri-add-line"
+          to="/admin/sucursales/create"
+        >
+          Nueva Sucursal
+        </VBtn>
+      </div>
+    </div>
+
+    <VRow class="mb-6">
+      <VCol cols="12" sm="6" md="3">
+        <VCard>
+          <VCardText class="d-flex align-center">
+            <VAvatar color="primary" variant="tonal" size="40" class="me-3">
+              <VIcon icon="ri-store-2-line" />
+            </VAvatar>
+            <div>
+              <div class="text-h5 font-weight-bold">
+                {{ stats.total }}
+              </div>
+              <div class="text-body-2 text-disabled">
+                Total Sucursales
+              </div>
+            </div>
+          </VCardText>
+        </VCard>
+      </VCol>
+      <VCol cols="12" sm="6" md="3">
+        <VCard>
+          <VCardText class="d-flex align-center">
+            <VAvatar color="success" variant="tonal" size="40" class="me-3">
+              <VIcon icon="ri-check-double-line" />
+            </VAvatar>
+            <div>
+              <div class="text-h5 font-weight-bold">
+                {{ stats.activos }}
+              </div>
+              <div class="text-body-2 text-disabled">
+                Activas
+              </div>
+            </div>
+          </VCardText>
+        </VCard>
+      </VCol>
+      <VCol cols="12" sm="6" md="3">
+        <VCard>
+          <VCardText class="d-flex align-center">
+            <VAvatar color="error" variant="tonal" size="40" class="me-3">
+              <VIcon icon="ri-close-circle-line" />
+            </VAvatar>
+            <div>
+              <div class="text-h5 font-weight-bold">
+                {{ stats.inactivos }}
+              </div>
+              <div class="text-body-2 text-disabled">
+                Inactivas
+              </div>
+            </div>
+          </VCardText>
+        </VCard>
+      </VCol>
+      <VCol cols="12" sm="6" md="3">
+        <VCard>
+          <VCardText class="d-flex align-center">
+            <VAvatar color="info" variant="tonal" size="40" class="me-3">
+              <VIcon icon="ri-building-line" />
+            </VAvatar>
+            <div>
+              <div class="text-h5 font-weight-bold">
+                {{ empresasCount }}
+              </div>
+              <div class="text-body-2 text-disabled">
+                Empresas
+              </div>
+            </div>
+          </VCardText>
+        </VCard>
+      </VCol>
+    </VRow>
+
+    <VCard class="mb-6">
+      <VCardText>
+        <VRow>
+          <VCol cols="12" md="4">
+            <VTextField
+              v-model="search"
+              placeholder="Buscar por nombre, encargado..."
+              prepend-inner-icon="ri-search-line"
+              density="compact"
+              clearable
+              hide-details
+            />
+          </VCol>
+          <VCol cols="12" md="3">
+            <VSelect
+              v-model="filters.empresa_id"
+              :items="empresasOptions"
+              placeholder="Filtrar por empresa"
+              prepend-inner-icon="ri-building-line"
+              density="compact"
+              hide-details
+            />
+          </VCol>
+          <VCol cols="12" md="3">
+            <VSelect
+              v-model="filters.status"
+              :items="estadoOptions"
+              placeholder="Filtrar por estado"
+              prepend-inner-icon="ri-filter-line"
+              density="compact"
+              hide-details
+            />
+          </VCol>
+        </VRow>
+      </VCardText>
+    </VCard>
+
+    <VCard>
+      <DataTable
+        v-model:selected="selected"
+        :headers="headers"
+        :items="sucursales"
+        :items-length="totalItems"
+        :loading="loading"
+        :search="search"
+        show-select
+        @update:options="fetchItems"
+      >
+        <template #item.empresa.razon_social="{ item }">
+          <VChip v-if="item.empresa" size="small" variant="tonal" color="info">
+            {{ item.empresa.razon_social }}
+          </VChip>
+          <span v-else class="text-disabled">N/A</span>
+        </template>
+
+        <template #item.status="{ item }">
+          <VChip
+            :color="item.status ? 'success' : 'error'"
+            size="small"
+            class="cursor-pointer"
+            @click="handleToggle(item)"
+          >
+            {{ item.status ? 'Activo' : 'Inactivo' }}
+          </VChip>
+        </template>
+
+        <template #item.actions="{ item }">
+          <div class="d-flex gap-1 justify-center">
+            <VBtn
+              icon="ri-eye-line"
+              size="small"
+              variant="text"
+              color="info"
+              :to="`/admin/sucursales/${item.id}`"
+            />
+            <VBtn
+              icon="ri-edit-line"
+              size="small"
+              variant="text"
+              color="primary"
+              :to="`/admin/sucursales/${item.id}/edit`"
+            />
+            <VBtn
+              icon="ri-delete-bin-line"
+              size="small"
+              variant="text"
+              color="error"
+              @click="handleDelete(item)"
+            />
+          </div>
+        </template>
+      </DataTable>
+    </VCard>
+  </div>
 </template>

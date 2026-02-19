@@ -22,175 +22,186 @@ class SectorRolesAndPermissionsSeeder extends Seeder
 
             // ⚙️ SECTOR CONFIGURACIÓN
             'configuracion' => [
-                'empresas' => [
-                    'name' => 'Empresas',
-                    'permissions' => [
-                        'access empresas',
-                        'create empresas',
-                        'edit empresas',
-                        'delete empresas',
-                        'view empresas',
-                        'activate empresas',
-                        'deactivate empresas',
-                        'assign empresas',
-                        'configure empresas',
-                        'export empresas',
-                    ]
-                ],
-               
-                'sucursales' => [
-                    'name' => 'Sucursales',
-                    'permissions' => [
-                        'access sucursales',
-                        'create sucursales',
-                        'edit sucursales',
-                        'delete sucursales',
-                        'view sucursales',
-                        'assign sucursales',
-                        'configure sucursales',
-                    ]
-                ],
-                'paises' => [
-                    'name' => 'Países',
-                    'permissions' => [
-                        'access paises',
-                        'create paises',
-                        'edit paises',
-                        'delete paises',
-                        'view paises',
-                        'activate paises',
-                        'configure paises',
-                    ]
-                ],
-                'usuarios' => [
-                    'name' => 'Usuarios',
-                    'permissions' => [
-                        'access users',
-                        'create users',
-                        'edit users',
-                        'delete users',
-                        'view users',
-                        'activate users',
-                        'deactivate users',
-                        'reset users password',
-                        'manage users profile',
-                        'assign users roles',
-                        'export users',
-                        'view users history',
-                    ]
-                ],
-                'roles' => [
-                    'name' => 'Roles',
-                    'permissions' => [
-                        'access roles',
-                        'create roles',
-                        'edit roles',
-                        'delete roles',
-                        'view roles',
-                        'assign roles',
-                        'manage roles',
-                    ]
-                ],
-                'permisos' => [
-                    'name' => 'Permisos',
-                    'permissions' => [
-                        'access permissions',
-                        'create permissions',
-                        'edit permissions',
-                        'delete permissions',
-                        'view permissions',
-                        'assign permissions',
-                        'manage permissions',
-                    ]
-                ],
-                
+                'name' => 'Configuración',
+                'description' => 'Gestión de empresas, usuarios, roles y configuraciones del sistema',
+                'color' => 'primary',
+                'modules' => [
+                    'empresas' => [
+                        'name' => 'Empresas',
+                        'permissions' => [
+                            'access empresas',
+                            'create empresas',
+                            'edit empresas',
+                            'delete empresas',
+                            'view empresas',
+                            'activate empresas',
+                            'deactivate empresas',
+                            'assign empresas',
+                            'configure empresas',
+                            'export empresas',
+                        ]
+                    ],
+                   
+                    'sucursales' => [
+                        'name' => 'Sucursales',
+                        'permissions' => [
+                            'access sucursales',
+                            'create sucursales',
+                            'edit sucursales',
+                            'delete sucursales',
+                            'view sucursales',
+                            'assign sucursales',
+                            'configure sucursales',
+                        ]
+                    ],
+                    'paises' => [
+                        'name' => 'Países',
+                        'permissions' => [
+                            'access paises',
+                            'create paises',
+                            'edit paises',
+                            'delete paises',
+                            'view paises',
+                            'activate paises',
+                            'configure paises',
+                        ]
+                    ],
+                    'usuarios' => [
+                        'name' => 'Usuarios',
+                        'permissions' => [
+                            'access users',
+                            'create users',
+                            'edit users',
+                            'delete users',
+                            'view users',
+                            'activate users',
+                            'deactivate users',
+                            'reset users password',
+                            'manage users profile',
+                            'assign users roles',
+                            'export users',
+                            'view users history',
+                        ]
+                    ],
+                    'roles' => [
+                        'name' => 'Roles',
+                        'permissions' => [
+                            'access roles',
+                            'create roles',
+                            'edit roles',
+                            'delete roles',
+                            'view roles',
+                            'assign roles',
+                            'manage roles',
+                        ]
+                    ],
+                    'permisos' => [
+                        'name' => 'Permisos',
+                        'permissions' => [
+                            'access permissions',
+                            'create permissions',
+                            'edit permissions',
+                            'delete permissions',
+                            'view permissions',
+                            'assign permissions',
+                            'manage permissions',
+                        ]
+                    ],
+                ]
             ],
 
             // 📊 SECTOR MONITOREO
             'monitoreo' => [
-                'sesiones' => [
-                    'name' => 'Sesiones Activas',
-                    'permissions' => [
-                        'view active sessions',
-                        'delete active sessions',
-                        'monitor active sessions',
-                        'export active sessions',
-                        'manage active sessions',
-                    ]
-                ],
-                'actividad' => [
-                    'name' => 'Actividad del Sistema',
-                    'permissions' => [
-                        'access activity log',
-                        'view activity log',
-                        'delete activity log',
-                        'export activity log',
-                        'filter activity log',
-                        'monitor activity log',
-                    ]
-                ],
-                'respaldo' => [
-                    'name' => 'Respaldo de Base de Datos',
-                    'permissions' => [
-                        'access database export',
-                        'export database',
-                        'schedule database export',
-                        'download database export',
-                        'manage database export',
-                    ]
-                ],
-                'monitoreo_sistema' => [
-                    'name' => 'Monitoreo del Sistema',
-                    'permissions' => [
-                        'access monitoreo',
-                        'view monitoreo servidor',
-                        'view monitoreo base-datos',
-                        'view monitoreo estudiantes',
-                        'view monitoreo accesos',
-                        'export monitoreo accesos',
-                        'view system status',
-                        'view system performance',
-                    ]
-                ],
-                'notificaciones' => [
-                    'name' => 'Notificaciones',
-                    'permissions' => [
-                        'access notifications',
-                        'view notifications',
-                        'create notifications',
-                        'send notifications',
-                        'schedule notifications',
-                        'manage notifications',
-                    ]
-                ],
-
+                'name' => 'Monitoreo',
+                'description' => 'Supervisión de sesiones, actividad del sistema y respaldos',
+                'color' => 'info',
+                'modules' => [
+                    'sesiones' => [
+                        'name' => 'Sesiones Activas',
+                        'permissions' => [
+                            'view active sessions',
+                            'delete active sessions',
+                            'monitor active sessions',
+                            'export active sessions',
+                            'manage active sessions',
+                        ]
+                    ],
+                    'actividad' => [
+                        'name' => 'Actividad del Sistema',
+                        'permissions' => [
+                            'access activity log',
+                            'view activity log',
+                            'delete activity log',
+                            'export activity log',
+                            'filter activity log',
+                            'monitor activity log',
+                        ]
+                    ],
+                    'respaldo' => [
+                        'name' => 'Respaldo de Base de Datos',
+                        'permissions' => [
+                            'access database export',
+                            'export database',
+                            'schedule database export',
+                            'download database export',
+                            'manage database export',
+                        ]
+                    ],
+                    'monitoreo_sistema' => [
+                        'name' => 'Monitoreo del Sistema',
+                        'permissions' => [
+                            'access monitoreo',
+                            'view monitoreo servidor',
+                            'view monitoreo base-datos',
+                            'view monitoreo estudiantes',
+                            'view monitoreo accesos',
+                            'export monitoreo accesos',
+                            'view system status',
+                            'view system performance',
+                        ]
+                    ],
+                    'notificaciones' => [
+                        'name' => 'Notificaciones',
+                        'permissions' => [
+                            'access notifications',
+                            'view notifications',
+                            'create notifications',
+                            'send notifications',
+                            'schedule notifications',
+                            'manage notifications',
+                        ]
+                    ],
+                ]
             ],
 
             // 📱 SECTOR COMUNICACIONES (Adicional)
             'comunicaciones' => [
-                'whatsapp' => [
-                    'name' => 'WhatsApp',
-                    'permissions' => [
-                        'access whatsapp'
+                'name' => 'Comunicaciones',
+                'description' => 'Gestión de canales de comunicación y mensajería',
+                'color' => 'success',
+                'modules' => [
+                    'whatsapp' => [
+                        'name' => 'WhatsApp',
+                        'permissions' => [
+                            'access whatsapp'
 
-                    ]
-                ],
+                        ]
+                    ],
+                ]
             ],
 
             
         ];
 
         // Crear permisos organizados por sectores y módulos
-        foreach ($sectors as $sector => $modules) {
-            foreach ($modules as $module => $moduleData) {
+        foreach ($sectors as $sectorKey => $sectorData) {
+            foreach ($sectorData['modules'] as $moduleKey => $moduleData) {
                 foreach ($moduleData['permissions'] as $permission) {
-                    Permission::firstOrCreate(
-                        ['name' => $permission],
-
-                        ['guard_name' => 'web'],
+                    Permission::updateOrCreate(
+                        ['name' => $permission, 'guard_name' => 'web'],
                         [
-                            'module' => $module,
-                            'sector' => $sector
+                            'module' => $moduleKey,
+                            'sector' => $sectorKey
                         ]
                     );
                 }

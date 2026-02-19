@@ -39,15 +39,15 @@ watch([
   >
     <AppLoadingIndicator ref="refLoadingIndicator" />
 
-    <RouterView v-slot="{ Component }">
+    <RouterView v-slot="{ Component, route }">
       <Suspense
         :timeout="0"
         @fallback="isFallbackStateActive = true"
         @resolve="isFallbackStateActive = false"
       >
-        
-          <Component :is="Component" />
-      
+        <Transition name="fade" mode="out-in">
+          <Component :is="Component" :key="route.path" />
+        </Transition>
       </Suspense>
     </RouterView>
   </Component>

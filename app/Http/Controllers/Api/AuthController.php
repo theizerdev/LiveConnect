@@ -63,7 +63,19 @@ class AuthController extends Controller
 
     public function me()
     {
-        return response()->json(auth('api')->user());
+        $user = auth('api')->user();
+        $user->load('roles.permissions');
+        
+        // Obtener todos los permisos del usuario (directos + de roles)
+        $permissions = $user->getAllPermissions();
+        
+        return response()->json([
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'roles' => $user->roles->pluck('name'),
+            'permissions' => $permissions->map(fn($p) => ['name' => $p->name, 'id' => $p->id]),
+        ]);
     }
 
     public function logout()
@@ -152,11 +164,21 @@ class AuthController extends Controller
 
     protected function respondWithToken($token)
     {
+        $user = auth('api')->user();
+        $user->load('roles.permissions');
+        $permissions = $user->getAllPermissions();
+        
         return response()->json([
             'access_token' => $token,
             'token_type' => 'bearer',
             'expires_in' => auth('api')->factory()->getTTL() * 60,
-            'user' => auth('api')->user()
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'roles' => $user->roles->pluck('name'),
+                'permissions' => $permissions->map(fn($p) => ['name' => $p->name, 'id' => $p->id]),
+            ]
         ]);
     }
 }

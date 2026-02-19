@@ -1,6 +1,5 @@
 <script setup>
-import AdminIndexLayout from '@/components/admin/AdminIndexLayout.vue'
-import AdminStatCard from '@/components/admin/AdminStatCard.vue'
+import DataTable from '@/components/DataTable.vue'
 import { $api } from '@/utils/api'
 
 definePage({
@@ -9,33 +8,17 @@ definePage({
   },
 })
 
-const indexRef = ref(null)
+const { success, error } = useNotification()
 
 // Stats
 const stats = ref({ total: 0, activos: 0, inactivos: 0, por_pais: {} })
-
 const paisesCount = computed(() => Object.keys(stats.value.por_pais).length)
 
 const fetchStats = async () => {
   try {
     stats.value = await $api('/empresas/stats')
-  }
-  catch (e) {
+  } catch (e) {
     console.error('Error fetching stats:', e)
-  }
-}
-
-// Paises options
-const paisesOptions = ref([])
-
-const fetchPaisesActivos = async () => {
-  try {
-    const data = await $api('/paises/activos')
-
-    paisesOptions.value = data.map(pais => ({ title: pais.nombre, value: pais.id }))
-  }
-  catch (e) {
-    console.error('Error fetching países activos:', e)
   }
 }
 
@@ -43,6 +26,7 @@ const fetchPaisesActivos = async () => {
 const search = ref('')
 const filterPais = ref(null)
 const filterStatus = ref(null)
+const paisesOptions = ref([])
 
 const estadoOptions = [
   { title: 'Todos', value: null },
@@ -50,108 +34,99 @@ const estadoOptions = [
   { title: 'Inactivo', value: 0 },
 ]
 
-const clearFilters = () => {
-  search.value = ''
-  filterPais.value = null
-  filterStatus.value = null
+const fetchPaisesActivos = async () => {
+  try {
+    const data = await $api('/paises/activos')
+    paisesOptions.value = [{ title: 'Todos', value: null }, ...data.map(p => ({ title: p.nombre, value: p.id }))]
+  } catch (e) {
+    console.error('Error fetching países:', e)
+  }
 }
 
 // Table
 const loading = ref(false)
 const empresas = ref([])
 const totalItems = ref(0)
-const itemsPerPage = ref(10)
-const page = ref(1)
+const selected = ref([])
 
 const headers = [
-  { title: 'Razón Social', key: 'razon_social' },
-  { title: 'Documento', key: 'documento' },
-  { title: 'Teléfono', key: 'telefono' },
-  { title: 'Correo', key: 'correo' },
-  { title: 'País', key: 'pais' },
-  { title: 'Estado', key: 'status', align: 'center' },
+  { title: 'Razón Social', key: 'razon_social', sortable: true },
+  { title: 'Documento', key: 'documento', sortable: true },
+  { title: 'Teléfono', key: 'telefono', sortable: false },
+  { title: 'Correo', key: 'correo', sortable: true },
+  { title: 'País', key: 'pais.nombre', sortable: true },
+  { title: 'Estado', key: 'status', align: 'center', sortable: true },
   { title: 'Acciones', key: 'actions', sortable: false, align: 'center' },
 ]
 
-const fetchEmpresas = async () => {
+const fetchEmpresas = async (options = {}) => {
   loading.value = true
   try {
     const params = {
-      page: page.value,
-      per_page: itemsPerPage.value,
+      page: options.page || 1,
+      per_page: options.itemsPerPage || 10,
     }
 
-    if (search.value)
-      params.buscar = search.value
-    if (filterPais.value)
-      params.pais_id = filterPais.value
-    if (filterStatus.value !== null && filterStatus.value !== undefined)
-      params.status = filterStatus.value
+    if (search.value) params.buscar = search.value
+    if (filterPais.value) params.pais_id = filterPais.value
+    if (filterStatus.value !== null) params.status = filterStatus.value
+    if (options.sortBy?.length) {
+      params.sort_by = options.sortBy[0].key
+      params.sort_order = options.sortBy[0].order
+    }
 
     const data = await $api('/empresas', { params })
-
     empresas.value = data.data
     totalItems.value = data.total
-  }
-  catch (e) {
-    console.error('Error fetching empresas:', e)
-  }
-  finally {
+  } catch (e) {
+    error('Error al cargar empresas')
+  } finally {
     loading.value = false
   }
 }
 
-const onUpdateOptions = options => {
-  page.value = options.page
-  itemsPerPage.value = options.itemsPerPage
-  fetchEmpresas()
-}
-
-// Debounced search
 let searchTimeout = null
-
 watch(search, () => {
   clearTimeout(searchTimeout)
-  searchTimeout = setTimeout(() => {
-    page.value = 1
-    fetchEmpresas()
-  }, 400)
+  searchTimeout = setTimeout(() => fetchEmpresas(), 400)
 })
 
-watch([filterPais, filterStatus], () => {
-  page.value = 1
-  fetchEmpresas()
-})
+watch([filterPais, filterStatus], () => fetchEmpresas())
 
-// Toggle status
 const toggleStatus = async empresa => {
   try {
     const updated = await $api(`/empresas/${empresa.id}/toggle-status`, { method: 'PATCH' })
     const idx = empresas.value.findIndex(e => e.id === empresa.id)
-    if (idx !== -1)
-      empresas.value[idx] = updated
-
-    indexRef.value?.showSnackbar(`${empresa.razon_social} ${updated.status ? 'activada' : 'desactivada'} correctamente`)
+    if (idx !== -1) empresas.value[idx] = updated
+    success(`${empresa.razon_social} ${updated.status ? 'activada' : 'desactivada'}`)
     fetchStats()
-  }
-  catch {
-    indexRef.value?.showSnackbar('Error al cambiar el estado', 'error')
+  } catch {
+    error('Error al cambiar el estado')
   }
 }
 
-// Delete
-const onDeleteConfirm = async ({ confirmed, item }) => {
-  if (!confirmed || !item)
-    return
-
+const deleteEmpresa = async empresa => {
+  if (!confirm(`¿Eliminar ${empresa.razon_social}?`)) return
   try {
-    await $api(`/empresas/${item.id}`, { method: 'DELETE' })
-    indexRef.value?.showSnackbar(`${item.razon_social} eliminada correctamente`)
+    await $api(`/empresas/${empresa.id}`, { method: 'DELETE' })
+    success('Empresa eliminada')
     fetchEmpresas()
     fetchStats()
+  } catch {
+    error('Error al eliminar')
   }
-  catch {
-    indexRef.value?.showSnackbar('Error al eliminar la empresa', 'error')
+}
+
+const bulkDelete = async () => {
+  if (!selected.value.length || !confirm(`¿Eliminar ${selected.value.length} empresas?`)) return
+  try {
+    await Promise.all(selected.value.map(e => $api(`/empresas/${e.id}`, { method: 'DELETE' })))
+    success(`${selected.value.length} empresas eliminadas`)
+    selected.value = []
+    fetchEmpresas()
+    fetchStats()
+  } catch {
+    error('Error al eliminar')
   }
 }
 
@@ -163,161 +138,205 @@ onMounted(() => {
 </script>
 
 <template>
-  <AdminIndexLayout
-    ref="indexRef"
-    v-model:search="search"
-    title="Gestión de Empresas"
-    title-icon="ri-building-line"
-    create-route="/admin/empresas/create"
-    create-label="Nueva Empresa"
-    :headers="headers"
-    :items="empresas"
-    :items-length="totalItems"
-    :items-per-page="itemsPerPage"
-    :page="page"
-    :loading="loading"
-    search-placeholder="Buscar por razón social, documento..."
-    no-data-icon="ri-building-line"
-    no-data-text="No se encontraron empresas"
-    delete-question="¿Está seguro de que desea eliminar esta empresa?"
-    delete-confirm-title="Empresa Eliminada"
-    delete-confirm-msg="La empresa ha sido eliminada exitosamente."
-    @update:options="onUpdateOptions"
-    @clear-filters="clearFilters"
-    @delete-confirm="onDeleteConfirm"
-  >
-    <!-- Stats -->
-    <template #stats>
-      <VCol
-        cols="12"
-        sm="6"
-        md="3"
-      >
-        <AdminStatCard
-          title="Total Empresas"
-          :value="stats.total"
-          icon="ri-building-line"
-          color="primary"
-        />
-      </VCol>
-      <VCol
-        cols="12"
-        sm="6"
-        md="3"
-      >
-        <AdminStatCard
-          title="Activas"
-          :value="stats.activos"
-          icon="ri-check-double-line"
-          color="success"
-        />
-      </VCol>
-      <VCol
-        cols="12"
-        sm="6"
-        md="3"
-      >
-        <AdminStatCard
-          title="Inactivas"
-          :value="stats.inactivos"
-          icon="ri-close-circle-line"
-          color="error"
-        />
-      </VCol>
-      <VCol
-        cols="12"
-        sm="6"
-        md="3"
-      >
-        <AdminStatCard
-          title="Países"
-          :value="paisesCount"
-          icon="ri-earth-line"
-          color="info"
-        />
-      </VCol>
-    </template>
-
-    <!-- Custom Filters -->
-    <template #filters>
-      <VCol
-        cols="12"
-        sm="6"
-        md="3"
-      >
-        <VSelect
-          v-model="filterPais"
-          :items="paisesOptions"
-          placeholder="País"
-          density="compact"
-          clearable
-          hide-details
-        />
-      </VCol>
-      <VCol
-        cols="12"
-        sm="6"
-        md="3"
-      >
-        <VSelect
-          v-model="filterStatus"
-          :items="estadoOptions"
-          placeholder="Estado"
-          density="compact"
-          hide-details
-        />
-      </VCol>
-    </template>
-
-    <!-- Table Slots -->
-    <template #item.pais="{ item }">
-      <VChip
-        v-if="item.pais"
-        size="small"
-        variant="tonal"
-        color="info"
-      >
-        {{ item.pais.nombre }}
-      </VChip>
-      <span v-else>N/A</span>
-    </template>
-
-    <template #item.status="{ item }">
-      <VChip
-        :color="item.status ? 'success' : 'error'"
-        size="small"
-        variant="elevated"
-        class="cursor-pointer"
-        @click="toggleStatus(item)"
-      >
-        {{ item.status ? 'Activo' : 'Inactivo' }}
-      </VChip>
-    </template>
-
-    <template #item.actions="{ item }">
-      <div class="d-flex gap-1 justify-center">
-        <VBtn
-          icon="ri-eye-line"
-          size="small"
-          variant="text"
-          color="info"
-          :to="`/admin/empresas/${item.id}`"
-        />
-        <VBtn
-          icon="ri-edit-line"
-          size="small"
-          variant="text"
-          color="primary"
-          :to="`/admin/empresas/${item.id}/edit`"
-        />
-        <VBtn
-          icon="ri-delete-bin-line"
-          size="small"
-          variant="text"
-          color="error"
-          @click="indexRef?.showDeleteDialog(item)"
-        />
+  <div>
+    <!-- Header -->
+    <div class="d-flex justify-space-between align-center mb-6">
+      <div>
+        <h4 class="text-h4 mb-1">
+          <VIcon icon="ri-building-2-line" class="me-2" />
+          Gestión de Empresas
+        </h4>
+        <p class="text-body-2 text-disabled mb-0">
+          Administra las empresas del sistema
+        </p>
       </div>
-    </template>
-  </AdminIndexLayout>
+      <div class="d-flex gap-2">
+        <VBtn
+          v-if="selected.length"
+          color="error"
+          variant="tonal"
+          prepend-icon="ri-delete-bin-line"
+          @click="bulkDelete"
+        >
+          Eliminar ({{ selected.length }})
+        </VBtn>
+        <VBtn
+          color="primary"
+          prepend-icon="ri-add-line"
+          to="/admin/empresas/create"
+        >
+          Nueva Empresa
+        </VBtn>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <VRow class="mb-6">
+      <VCol cols="12" sm="6" md="3">
+        <VCard>
+          <VCardText class="d-flex align-center">
+            <VAvatar color="primary" variant="tonal" size="40" class="me-3">
+              <VIcon icon="ri-building-line" />
+            </VAvatar>
+            <div>
+              <div class="text-h5 font-weight-bold">
+                {{ stats.total }}
+              </div>
+              <div class="text-body-2 text-disabled">
+                Total Empresas
+              </div>
+            </div>
+          </VCardText>
+        </VCard>
+      </VCol>
+      <VCol cols="12" sm="6" md="3">
+        <VCard>
+          <VCardText class="d-flex align-center">
+            <VAvatar color="success" variant="tonal" size="40" class="me-3">
+              <VIcon icon="ri-check-double-line" />
+            </VAvatar>
+            <div>
+              <div class="text-h5 font-weight-bold">
+                {{ stats.activos }}
+              </div>
+              <div class="text-body-2 text-disabled">
+                Activas
+              </div>
+            </div>
+          </VCardText>
+        </VCard>
+      </VCol>
+      <VCol cols="12" sm="6" md="3">
+        <VCard>
+          <VCardText class="d-flex align-center">
+            <VAvatar color="error" variant="tonal" size="40" class="me-3">
+              <VIcon icon="ri-close-circle-line" />
+            </VAvatar>
+            <div>
+              <div class="text-h5 font-weight-bold">
+                {{ stats.inactivos }}
+              </div>
+              <div class="text-body-2 text-disabled">
+                Inactivas
+              </div>
+            </div>
+          </VCardText>
+        </VCard>
+      </VCol>
+      <VCol cols="12" sm="6" md="3">
+        <VCard>
+          <VCardText class="d-flex align-center">
+            <VAvatar color="info" variant="tonal" size="40" class="me-3">
+              <VIcon icon="ri-earth-line" />
+            </VAvatar>
+            <div>
+              <div class="text-h5 font-weight-bold">
+                {{ paisesCount }}
+              </div>
+              <div class="text-body-2 text-disabled">
+                Países
+              </div>
+            </div>
+          </VCardText>
+        </VCard>
+      </VCol>
+    </VRow>
+
+    <!-- Filters -->
+    <VCard class="mb-6">
+      <VCardText>
+        <VRow>
+          <VCol cols="12" md="4">
+            <VTextField
+              v-model="search"
+              placeholder="Buscar por razón social, documento..."
+              prepend-inner-icon="ri-search-line"
+              density="compact"
+              clearable
+              hide-details
+            />
+          </VCol>
+          <VCol cols="12" md="3">
+            <VSelect
+              v-model="filterPais"
+              :items="paisesOptions"
+              placeholder="Filtrar por país"
+              prepend-inner-icon="ri-earth-line"
+              density="compact"
+              clearable
+              hide-details
+            />
+          </VCol>
+          <VCol cols="12" md="3">
+            <VSelect
+              v-model="filterStatus"
+              :items="estadoOptions"
+              placeholder="Filtrar por estado"
+              prepend-inner-icon="ri-filter-line"
+              density="compact"
+              hide-details
+            />
+          </VCol>
+        </VRow>
+      </VCardText>
+    </VCard>
+
+    <!-- DataTable -->
+    <VCard>
+      <DataTable
+        v-model:selected="selected"
+        :headers="headers"
+        :items="empresas"
+        :items-length="totalItems"
+        :loading="loading"
+        :search="search"
+        show-select
+        @update:options="fetchEmpresas"
+      >
+        <template #item.pais.nombre="{ item }">
+          <VChip v-if="item.pais" size="small" variant="tonal" color="info">
+            {{ item.pais.nombre }}
+          </VChip>
+          <span v-else class="text-disabled">N/A</span>
+        </template>
+
+        <template #item.status="{ item }">
+          <VChip
+            :color="item.status ? 'success' : 'error'"
+            size="small"
+            class="cursor-pointer"
+            @click="toggleStatus(item)"
+          >
+            {{ item.status ? 'Activo' : 'Inactivo' }}
+          </VChip>
+        </template>
+
+        <template #item.actions="{ item }">
+          <div class="d-flex gap-1 justify-center">
+            <VBtn
+              icon="ri-eye-line"
+              size="small"
+              variant="text"
+              color="info"
+              :to="`/admin/empresas/${item.id}`"
+            />
+            <VBtn
+              icon="ri-edit-line"
+              size="small"
+              variant="text"
+              color="primary"
+              :to="`/admin/empresas/${item.id}/edit`"
+            />
+            <VBtn
+              icon="ri-delete-bin-line"
+              size="small"
+              variant="text"
+              color="error"
+              @click="deleteEmpresa(item)"
+            />
+          </div>
+        </template>
+      </DataTable>
+    </VCard>
+  </div>
 </template>
